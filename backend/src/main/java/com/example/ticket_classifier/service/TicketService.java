@@ -26,6 +26,7 @@ public class TicketService {
         Ticket ticket = new Ticket();
         ticket.setTitle(request.getTitle());
         ticket.setDescription(request.getDescription());
+        ticket.setCriticality(request.getCriticality());
         return ticketRepository.save(ticket);
     }
 

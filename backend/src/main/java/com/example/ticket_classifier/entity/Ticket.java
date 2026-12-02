@@ -1,5 +1,6 @@
 package com.example.ticket_classifier.entity;
 
+import com.example.ticket_classifier.dto.CriticalityStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,9 @@ public class Ticket {
     // тут я сделал без классификации потому что если сервис упадет, то чтобы хотя бы сохранился без классификации
     private String sentiment; //перевод: тональность
     private Integer priority;
+
+    @Enumerated(EnumType.STRING)
+    private CriticalityStatus criticality;
 
     private LocalDateTime createdAt = LocalDateTime.now(); //как только тикет появляется сразу у него дата
     private LocalDateTime answeredAt; //ТЗ (пункт 2.1): «Дата ответа — заполняется при обработке»
@@ -102,5 +106,13 @@ public class Ticket {
 
     public void setStatus(TicketStatus status) {
         this.status = status;
+    }
+
+    public CriticalityStatus getCriticality() {
+        return criticality;
+    }
+
+    public void setCriticality(CriticalityStatus criticality) {
+        this.criticality = criticality;
     }
 }

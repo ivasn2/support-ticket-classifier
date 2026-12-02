@@ -38,7 +38,7 @@ paths:
                 criticality:
                   type: string
                   description: Опциональный уровень важности, выбранный пользователем
-                  enum: [LOW, MEDIUM, HIGH]
+                  enum: [HIGH, CRITICAL]
                   example: "HIGH"
       responses:
         '201':
@@ -171,7 +171,7 @@ components:
           example: "Я нажал кнопку купить, деньги списались..."
         criticality:
           type: string
-          enum: [LOW, MEDIUM, HIGH]
+          enum: [HIGH, CRITICAL]
           nullable: true
           example: "HIGH"
         status:

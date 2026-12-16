@@ -7,7 +7,7 @@ info:
   version: 1.0.0
 
 servers:
-  - url: http://localhost:8080/api/v1
+  - url: http://localhost:8080
     description: Локальный сервер разработки (Local Development Server)
 
 paths:
@@ -179,11 +179,17 @@ components:
           enum: [NEW, IN_WORK, RESOLVED]
           example: "NEW"
         category:
-          type: string
-          enum: [bug, feature, documentation]
-          description: Выставляется автоматически ML-сервисом. Может быть null, если сервис недоступен.
+          type: object
+          description: Категория, определённая ML-сервисом. Может быть null, если сервис недоступен.
           nullable: true
-          example: "bug"
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+              enum: [bug, feature, documentation]
+              example: "bug"
         sentiment:
           type: string
           enum: [negative, neutral, positive]

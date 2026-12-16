@@ -15,9 +15,9 @@ class PriorityRulesTest(unittest.TestCase):
                 self.assertEqual(expected, calculate_priority(category, sentiment))
 
     def test_unknown_sentiment_uses_category_default(self):
-        self.assertEqual("Высокий", calculate_priority("Баг", "неизвестная тональность"))
-        self.assertEqual("Средний", calculate_priority("Документация", "неизвестная тональность"))
-        self.assertEqual("Низкий", calculate_priority("Новая функция", "неизвестная тональность"))
+        self.assertEqual("High", calculate_priority("Баг", "неизвестная тональность"))
+        self.assertEqual("Medium", calculate_priority("Документация", "неизвестная тональность"))
+        self.assertEqual("Low", calculate_priority("Новая функция", "неизвестная тональность"))
 
     def test_unknown_category_raises_value_error(self):
         with self.assertRaises(ValueError):

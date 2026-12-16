@@ -41,13 +41,13 @@ uvicorn api:app --reload --port 8000
 }
 ```
 
-Пример структуры ответа:
+Пример структуры ответа (приоритеты возвращаются на английском языке):
 
 ```json
 {
   "category": "bug",
   "sentiment": "negative",
-  "priority": "Критический"
+  "priority": "Critical"
 }
 ```
 

@@ -25,10 +25,13 @@ bin/
 /nbdist/
 /.nb-gradle/
 
-### VS Code ###
+/### VS Code ###
 .vscode/
 
 ### Mac OS ###
 .DS_Store
 .env
 .idea/
+
+# Generated ML artifacts
+/prod/models/

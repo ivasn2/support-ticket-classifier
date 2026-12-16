@@ -191,11 +191,11 @@ components:
           nullable: true
           example: "negative"
         priority:
-          type: integer
-          description: Числовой приоритет (чем выше число, тем срочнее тикет)
-          minimum: 1
-          maximum: 3
-          example: 3
+          type: string
+          description: Текстовый приоритет, рассчитанный ML-сервисом
+          enum: ["Критический", "Высокий", "Средний", "Низкий"]
+          nullable: true
+          example: "Критический"
         createdAt:
           type: string
           format: date-time

@@ -1,19 +1,19 @@
-"""Бизнес-правила расчёта приоритета обращения."""
+"""Business rules for calculating ticket priority."""
 
 PRIORITY_RULES = {
-    "Баг": {"Негативная": "Критический", "default": "Высокий"},
-    "Документация": {"Негативная": "Высокий", "default": "Средний"},
-    "Новая функция": {"default": "Низкий"},
+    "Баг": {"Негативная": "Critical", "default": "High"},
+    "Документация": {"Негативная": "High", "default": "Medium"},
+    "Новая функция": {"default": "Low"},
 }
 
 
 def calculate_priority(category: str, sentiment: str) -> str:
-    """Возвращает приоритет по категории и тональности.
+    """Return an English priority label based on category and sentiment.
 
-    Неизвестная тональность использует правило default для соответствующей
-    категории. Неизвестная категория считается ошибкой конфигурации правил.
+    Unknown sentiment uses the category's default rule. An unknown category
+    raises ValueError because it indicates a missing business rule.
     """
     rules = PRIORITY_RULES.get(category)
     if rules is None:
-        raise ValueError(f"нет правила для категории: {category!r}")
+        raise ValueError(f"No priority rule for category: {category!r}")
     return rules.get(sentiment, rules["default"])

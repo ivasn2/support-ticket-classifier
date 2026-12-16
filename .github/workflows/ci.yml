@@ -28,7 +28,7 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Run Maven tests
         working-directory: backend
-        run: ./mvnw -B test
+        run: bash ./mvnw -B test
 
   prioritization-tests:
     name: ML prioritization tests

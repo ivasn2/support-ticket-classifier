@@ -31,7 +31,7 @@ SENTIMENT_MAP = {
 app = FastAPI(
     title="Support Ticket Classifier API",
     description="API для определения категории, тональности и приоритета обращения в техническую поддержку.",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 
@@ -41,7 +41,7 @@ class PredictRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "api_version": "1.1.0"}
 
 
 @app.post("/predict")

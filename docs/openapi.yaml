@@ -250,10 +250,10 @@ components:
           example: "negative"
         priority:
           type: string
-          description: Текстовый приоритет, рассчитанный ML-сервисом
-          enum: ["Критический", "Высокий", "Средний", "Низкий"]
+          description: Текстовый приоритет на английском языке, рассчитанный ML-сервисом
+          enum: [Critical, High, Medium, Low]
           nullable: true
-          example: "Критический"
+          example: "Critical"
         createdAt:
           type: string
           format: date-time

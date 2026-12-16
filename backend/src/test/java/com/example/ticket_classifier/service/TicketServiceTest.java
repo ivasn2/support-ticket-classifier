@@ -47,7 +47,7 @@ class TicketServiceTest {
         Category category = new Category();
         category.setName("bug");
         when(mlPredictionClient.predict(request.getDescription()))
-                .thenReturn(new MlPredictionClient.Prediction("bug", "negative", "Критический"));
+                .thenReturn(new MlPredictionClient.Prediction("bug", "negative", "Critical"));
         when(categoryRepository.findByName("bug")).thenReturn(Optional.of(category));
         when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -56,7 +56,7 @@ class TicketServiceTest {
         assertEquals("Application crashes", result.getTitle());
         assertEquals("The application crashes on startup", result.getDescription());
         assertEquals("negative", result.getSentiment());
-        assertEquals("Критический", result.getPriority());
+        assertEquals("Critical", result.getPriority());
         assertSame(category, result.getCategory());
         verify(ticketRepository).save(result);
     }
@@ -67,7 +67,7 @@ class TicketServiceTest {
         newCategory.setName("feature");
 
         when(mlPredictionClient.predict(anyString()))
-                .thenReturn(new MlPredictionClient.Prediction("feature", "positive", "Низкий"));
+                .thenReturn(new MlPredictionClient.Prediction("feature", "positive", "Low"));
         when(categoryRepository.findByName("feature")).thenReturn(Optional.empty());
         when(categoryRepository.save(any(Category.class))).thenReturn(newCategory);
         when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -77,7 +77,7 @@ class TicketServiceTest {
         verify(categoryRepository).save(argThat(category -> "feature".equals(category.getName())));
         assertSame(newCategory, result.getCategory());
         assertEquals("positive", result.getSentiment());
-        assertEquals("Низкий", result.getPriority());
+        assertEquals("Low", result.getPriority());
     }
 
     @Test

@@ -9,7 +9,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 @Service
 public class MlPredictionClient {
@@ -38,9 +37,14 @@ public class MlPredictionClient {
         }
 
         try {
+            // Send an explicit JSON string so the request body does not depend
+            // on automatic Map-to-JSON message conversion.
+            String requestJson = "{\"text\":\"" + escapeJson(text) + "\"}";
+
             Prediction prediction = restClient.post()
                     .uri("/predict")
-                    .body(Map.of("text", text))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestJson)
                     .retrieve()
                     .body(Prediction.class);
 
@@ -56,13 +60,34 @@ public class MlPredictionClient {
                     prediction.category(), prediction.sentiment(), prediction.priority());
             return prediction;
         } catch (RestClientException exception) {
-            // Keep ticket creation available, but log the exact cause for diagnosis.
-            log.error("ML request to {} failed ({}): {}. "
-                            + "Check that FastAPI is running at http://127.0.0.1:8000 "
-                            + "and that /predict is available.",
+            log.error("ML request to {} failed ({}): {}",
                     baseUrl, exception.getClass().getSimpleName(), exception.getMessage(), exception);
             return null;
         }
+    }
+
+    private static String escapeJson(String value) {
+        StringBuilder escaped = new StringBuilder(value.length() + 16);
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            switch (ch) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\b' -> escaped.append("\\b");
+                case '\f' -> escaped.append("\\f");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (ch < 0x20) {
+                        escaped.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        escaped.append(ch);
+                    }
+                }
+            }
+        }
+        return escaped.toString();
     }
 
     public record Prediction(String category, String sentiment, String priority) {

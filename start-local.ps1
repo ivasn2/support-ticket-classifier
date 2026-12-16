@@ -14,6 +14,7 @@ if (-not $mlReady) {
     $candidates = @(
         (Join-Path $prod ".venv\Scripts\python.exe"),
         (Join-Path $prod "venv\Scripts\python.exe"),
+        (Join-Path $root "venv\Scripts\python.exe"),
         (Join-Path $root ".venv\Scripts\python.exe")
     )
     $systemPython = Get-Command python -ErrorAction SilentlyContinue

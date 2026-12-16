@@ -68,6 +68,18 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 
 Миграции Flyway применяются при запуске приложения. Backend доступен по адресу `http://localhost:8080` и вызывает ML API по адресу `http://localhost:8000`.
 
+## Быстрый запуск всего проекта в Windows
+
+После установки зависимостей, обучения модели и настройки PostgreSQL откройте PowerShell в корне репозитория и выполните:
+
+```powershell
+$secure = Read-Host "Пароль PostgreSQL" -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+.\start-local.ps1
+```
+
+Скрипт проверяет наличие локальной ML-модели, запускает актуальную версию ML API и затем Backend. Если на порту 8000 остался старый процесс именно этого ML API, скрипт перезапустит его. Другие приложения он не завершает.
+
 ## Основные Backend endpoints
 
 | Метод | Путь | Назначение |

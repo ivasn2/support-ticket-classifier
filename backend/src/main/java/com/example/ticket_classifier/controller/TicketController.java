@@ -27,8 +27,12 @@ public class TicketController {
     }
 
     @GetMapping
-    public List<Ticket> getAll(@RequestParam(required = false) TicketStatus status) {
-        return ticketService.getAll(status);
+    public List<Ticket> getAll(
+            @RequestParam(required = false) TicketStatus status,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String sentiment
+    ) {
+        return ticketService.getAll(status, category, sentiment);
     }
 
     @GetMapping("/{id}")

@@ -32,3 +32,6 @@ bin/
 .DS_Store
 .env
 .idea/
+
+# Generated ML artifacts
+/prod/models/

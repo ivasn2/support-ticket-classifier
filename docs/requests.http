@@ -8,6 +8,16 @@ Content-Type: application/json
   "criticality": "HIGH"
 }
 
+### Создать критичный тикет
+POST http://localhost:8080/tickets
+Content-Type: application/json
+
+{
+  "title": "Полностью недоступна система",
+  "description": "Сервис не работает для всех пользователей",
+  "criticality": "CRITICAL"
+}
+
 ### Список тикетов
 GET http://localhost:8080/tickets
 

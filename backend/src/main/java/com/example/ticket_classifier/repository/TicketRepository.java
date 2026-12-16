@@ -14,10 +14,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             SELECT t FROM Ticket t
             ORDER BY
                 CASE t.priority
-                    WHEN 'Критический' THEN 4
-                    WHEN 'Высокий' THEN 3
-                    WHEN 'Средний' THEN 2
-                    WHEN 'Низкий' THEN 1
+                    WHEN 'Critical' THEN 4
+                    WHEN 'High' THEN 3
+                    WHEN 'Medium' THEN 2
+                    WHEN 'Low' THEN 1
                     ELSE 0
                 END DESC,
                 t.createdAt DESC
@@ -29,10 +29,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             WHERE t.status = :status
             ORDER BY
                 CASE t.priority
-                    WHEN 'Критический' THEN 4
-                    WHEN 'Высокий' THEN 3
-                    WHEN 'Средний' THEN 2
-                    WHEN 'Низкий' THEN 1
+                    WHEN 'Critical' THEN 4
+                    WHEN 'High' THEN 3
+                    WHEN 'Medium' THEN 2
+                    WHEN 'Low' THEN 1
                     ELSE 0
                 END DESC,
                 t.createdAt DESC
@@ -47,10 +47,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
               AND (:sentiment IS NULL OR t.sentiment = :sentiment)
             ORDER BY
                 CASE t.priority
-                    WHEN 'Критический' THEN 4
-                    WHEN 'Высокий' THEN 3
-                    WHEN 'Средний' THEN 2
-                    WHEN 'Низкий' THEN 1
+                    WHEN 'Critical' THEN 4
+                    WHEN 'High' THEN 3
+                    WHEN 'Medium' THEN 2
+                    WHEN 'Low' THEN 1
                     ELSE 0
                 END DESC,
                 t.createdAt DESC

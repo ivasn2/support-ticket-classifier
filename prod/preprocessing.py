@@ -8,6 +8,11 @@ import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
+try:
+    from .prioritization import calculate_priority
+except ImportError:
+    from prioritization import calculate_priority
+
 SOURCE = "old_dataset.csv"
 TARGET = "prepared_dataset.csv"
 MODEL_NAME = "cointegrated/rubert-tiny-sentiment-balanced"
@@ -156,21 +161,6 @@ def vader_sentiment(text):
     if compound <= -0.05:
         return "Негативная"
     return "Нейтральная"
-
-
-# ПРИОРИТЕТ
-priority_rules = {
-    "Баг": {"Негативная": "Критический", "default": "Высокий"},
-    "Документация": {"Негативная": "Высокий", "default": "Средний"},
-    "Новая функция": {"default": "Низкий"},
-}
-
-
-def calculate_priority(category, sentiment):
-    rules = priority_rules.get(category)
-    if rules is None:
-        raise ValueError(f"нет правила для категории: {category!r}")
-    return rules.get(sentiment, rules["default"])
 
 
 def run_preprocessing():

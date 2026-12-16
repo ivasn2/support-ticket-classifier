@@ -5,6 +5,7 @@ import com.example.ticket_classifier.dto.UpdateTicketStatusRequest;
 import com.example.ticket_classifier.entity.Ticket;
 import com.example.ticket_classifier.entity.TicketStatus;
 import com.example.ticket_classifier.service.TicketService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +23,7 @@ public class TicketController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Ticket create(@RequestBody CreateTicketRequest request) {
+    public Ticket create(@Valid @RequestBody CreateTicketRequest request) {
         return ticketService.create(request);
     }
 
@@ -41,7 +42,7 @@ public class TicketController {
     }
 
     @PatchMapping("/{id}/status")
-    public Ticket updateStatus(@PathVariable Long id, @RequestBody UpdateTicketStatusRequest request) {
+    public Ticket updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateTicketStatusRequest request) {
         return ticketService.updateStatus(id, request.getStatus());
     }
 }

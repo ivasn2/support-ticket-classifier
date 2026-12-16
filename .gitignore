@@ -35,3 +35,17 @@ bin/
 
 # Generated ML artifacts
 /prod/models/
+
+# Manually labelled sentiment test data and generated evaluation outputs
+/prod/sentiment_test.csv
+/prod/sentiment_predictions.csv
+/prod/sentiment_evaluation_report.txt
+/prod/__pycache__/
+# Временные файлы и патчи
+*.patch
+repomix-output*
+
+# Тяжелые датасеты и старые папки
+Old/
+*.csv
+*.json

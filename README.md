@@ -53,7 +53,8 @@ uvicorn api:app --reload --port 8000
 
 ### 3. Подготовить PostgreSQL
 
-Создайте базу данных с именем `ticket_classifier_db`. В backend используются пользователь PostgreSQL `postgres` и переменная окружения `DB_PASSWORD` для пароля.
+Создайте базу данных с именем `ticket_classifier_db`. По умолчанию используются пользователь PostgreSQL `postgres` и локальная база `ticket_classifier_db`.
+Настройки можно переопределить переменными окружения `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` и `ML_SERVICE_URL`.
 
 ### 4. Запустить Backend
 
@@ -89,3 +90,58 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 ## Известные ограничения
 
 Ранее полученное значение macro F1 классификатора категорий — около 0.77; целевое значение технического задания — не менее 0.80. Точность тональности на независимой размеченной выборке, задержка и нагрузка требуют отдельного измерения. Не следует представлять эти показатели как уже достигнутые.
+
+## Проверка ML и приоритезации
+
+### Проверка правил приоритезации
+
+Правила вынесены в `prod/prioritization.py`. Проверяются все 9 сочетаний трёх категорий и трёх тональностей.
+
+Из каталога `prod` выполните:
+
+```powershell
+python -m unittest -v test_prioritization
+python evaluate_priority.py
+```
+
+Второй скрипт создаёт `prod/priority_evaluation_report.md` с ожидаемыми и фактическими приоритетами.
+
+### Оценка точности sentiment-модели
+
+Для измерения Accuracy нужна независимая тестовая выборка с правильными метками, назначенными человеком. Сравнение ruBERT с VADER не заменяет такую разметку.
+
+Поместите файл `prod/sentiment_test.csv` со столбцами:
+
+- `translated_text` — текст обращения на русском языке;
+- `true_sentiment` — проверенная человеком метка: `negative`, `neutral`, `positive` (допускаются также `Негативная`, `Нейтральная`, `Позитивная`).
+
+Запуск из каталога `prod`:
+
+```powershell
+python evaluate_sentiment.py
+```
+
+При других названиях столбцов их можно передать аргументами `--text-column` и `--label-column`. Скрипт сохранит `sentiment_evaluation_report.txt` и `sentiment_predictions.csv`. Порог из ТЗ — Accuracy не ниже 0.80.
+
+**Важно:** нельзя использовать предсказания ruBERT или VADER в качестве `true_sentiment`. Набор должен быть независимым от проверяемой модели.
+
+## Backend: формат ошибок и валидация
+
+Ошибки API возвращаются в едином JSON-формате с полями `timestamp`, `status`, `error`, `message`, `path` и `validationErrors`. Для неверных DTO поле `validationErrors` содержит ошибки по именам полей. Например:
+
+```json
+{
+  "timestamp": "2026-12-16T12:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Request validation failed",
+  "path": "/tickets",
+  "validationErrors": {
+    "title": "Title must not be blank"
+  }
+}
+```
+
+`CreateTicketRequest` проверяет непустые тему и описание, длину темы до 255 символов и описания до 10000 символов. `UpdateTicketStatusRequest` требует поле `status`.
+
+HTTP-логирование записывает метод, путь, статус и длительность запроса; тела запросов и ответов не логируются.

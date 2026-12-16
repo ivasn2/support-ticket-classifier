@@ -29,10 +29,14 @@ paths:
               properties:
                 title:
                   type: string
+                  minLength: 1
+                  maxLength: 255
                   description: Тема обращения
                   example: "Не работает оплата в приложении"
                 description:
                   type: string
+                  minLength: 1
+                  maxLength: 10000
                   description: Подробный текст проблемы
                   example: "Я нажал кнопку купить, деньги списались, но подписка не активировалась. Помогите!"
                 criticality:
@@ -48,9 +52,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Ticket'
         '400':
-          description: Некорректный запрос (пропущены обязательные поля)
+          description: Некорректный запрос или ошибка валидации DTO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
     # 2. Получение списка обращений
     get:
@@ -88,8 +100,18 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Ticket'
+        '400':
+          description: Некорректное значение фильтра
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /tickets/{id}:
     # 3. Детали конкретного обращения
@@ -111,8 +133,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Ticket'
+        '400':
+          description: Некорректный идентификатор обращения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
           description: Обращение с указанным ID не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /tickets/{id}/status:
     # 4. Частичное обновление статуса
@@ -149,9 +187,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Ticket'
         '400':
-          description: Некорректный статус передан в запросе
+          description: Некорректный запрос, статус или ошибка валидации DTO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
           description: Обращение с указанным ID не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
 components:
   schemas:
@@ -213,3 +265,31 @@ components:
           description: Дата и время закрытия тикета или ответа оператора
           nullable: true
           example: "2026-10-28T14:10:00Z"
+
+    ApiError:
+      type: object
+      description: Единый формат ошибки REST API
+      required: [timestamp, status, error, message, path, validationErrors]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-12-16T12:00:00Z"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Request validation failed"
+        path:
+          type: string
+          example: "/tickets"
+        validationErrors:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            title: "Title must not be blank"

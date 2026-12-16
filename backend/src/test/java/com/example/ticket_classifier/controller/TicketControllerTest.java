@@ -2,15 +2,19 @@ package com.example.ticket_classifier.controller;
 
 import com.example.ticket_classifier.entity.Ticket;
 import com.example.ticket_classifier.entity.TicketStatus;
+import com.example.ticket_classifier.exception.GlobalExceptionHandler;
 import com.example.ticket_classifier.service.TicketService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,10 +29,17 @@ class TicketControllerTest {
     private TicketService ticketService;
 
     private MockMvc mockMvc;
+    private LocalValidatorFactoryBean validator;
 
     @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new TicketController(ticketService)).build();
+    void setUp() throws Exception {
+        validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+
+        mockMvc = MockMvcBuilders.standaloneSetup(new TicketController(ticketService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setValidator(validator)
+                .build();
     }
 
     @Test
@@ -109,4 +120,77 @@ class TicketControllerTest {
 
         verify(ticketService).updateStatus(5L, TicketStatus.IN_WORK);
     }
+    @Test
+    void create_shouldReturnUnifiedValidationErrorWhenFieldsAreBlank() throws Exception {
+        mockMvc.perform(post("/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "   ",
+                                  "description": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request validation failed"))
+                .andExpect(jsonPath("$.path").value("/tickets"))
+                .andExpect(jsonPath("$.validationErrors.title").exists())
+                .andExpect(jsonPath("$.validationErrors.description").exists());
+
+        verifyNoInteractions(ticketService);
+    }
+
+    @Test
+    void updateStatus_shouldReturnUnifiedValidationErrorWhenStatusIsMissing() throws Exception {
+        mockMvc.perform(patch("/tickets/5/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.validationErrors.status").exists());
+
+        verifyNoInteractions(ticketService);
+    }
+
+    @Test
+    void getById_shouldReturnUnifiedNotFoundError() throws Exception {
+        when(ticketService.getById(999L)).thenThrow(
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found")
+        );
+
+        mockMvc.perform(get("/tickets/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Ticket not found"))
+                .andExpect(jsonPath("$.path").value("/tickets/999"));
+    }
+
+    @Test
+    void create_shouldRejectTitleLongerThan255Characters() throws Exception {
+        String tooLongTitle = "T".repeat(256);
+        String requestBody = "{\"title\":\"" + tooLongTitle
+                + "\",\"description\":\"Valid description\"}";
+
+        mockMvc.perform(post("/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.title").exists());
+
+        verifyNoInteractions(ticketService);
+    }
+
+    @Test
+    void getById_shouldHideUnexpectedExceptionDetails() throws Exception {
+        when(ticketService.getById(7L)).thenThrow(new IllegalStateException("database password leaked"));
+
+        mockMvc.perform(get("/tickets/7"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value("Internal server error"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not("database password leaked")));
+    }
+
 }

@@ -64,3 +64,19 @@ jobs:
       - name: Generate prioritization evaluation report
         working-directory: prod
         run: python evaluate_priority.py
+
+  ml-tests:
+    name: ML tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies without torch
+        run: pip install fastapi pandas scikit-learn==1.9.1 joblib pymorphy3 vaderSentiment matplotlib pytest httpx
+      - name: Train and test
+        working-directory: prod
+        run: |
+          python train_model.py
+          python -m pytest -q tests

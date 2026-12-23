@@ -46,7 +46,7 @@ class TicketServiceTest {
     void create_shouldSaveTicketWithMlPredictionAndExistingCategory() {
         Category category = new Category();
         category.setName("bug");
-        when(mlPredictionClient.predict(request.getDescription()))
+        when(mlPredictionClient.predict("Application crashes. The application crashes on startup"))
                 .thenReturn(new MlPredictionClient.Prediction("bug", "negative", "Critical"));
         when(categoryRepository.findByName("bug")).thenReturn(Optional.of(category));
         when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -128,5 +128,17 @@ class TicketServiceTest {
         assertEquals(TicketStatus.RESOLVED, result.getStatus());
         assertNotNull(result.getAnsweredAt());
         verify(ticketRepository).save(ticket);
+    }
+
+    @Test
+    void reclassify_shouldReturn503WhenMlIsUnavailable() {
+        Ticket ticket = new Ticket();
+        when(ticketRepository.findById(1L)).thenReturn(Optional.of(ticket));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class, () -> ticketService.reclassify(1L));
+
+        assertEquals(503, exception.getStatusCode().value());
+        verify(ticketRepository, never()).save(any());
     }
 }

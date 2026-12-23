@@ -45,6 +45,10 @@ public class Ticket {
     public LocalDateTime getAnsweredAt() { return answeredAt; }
     public TicketStatus getStatus() { return status; }
 
+    /** false, если автоматическая классификация не выполнена (ML был недоступен). */
+    @Transient
+    public boolean isClassified() { return category != null; }
+
     public void setId(Long id) { this.id = id; }
     public void setTitle(String title) { this.title = title; }
     public void setDescription(String description) { this.description = description; }

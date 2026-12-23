@@ -193,4 +193,20 @@ class TicketControllerTest {
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not("database password leaked")));
     }
 
+
+    @Test
+    void getAll_shouldRejectUnknownCategory() throws Exception {
+        mockMvc.perform(get("/tickets").param("category", "other"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(ticketService);
+    }
+
+    @Test
+    void updateStatus_shouldRejectReturnToNew() throws Exception {
+        mockMvc.perform(patch("/tickets/5/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"NEW\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(ticketService);
+    }
 }

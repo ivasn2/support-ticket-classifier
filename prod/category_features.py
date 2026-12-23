@@ -69,3 +69,22 @@ def final_model(c=3):
     return VotingClassifier(
         [(key, pipeline(value, logreg(c))) for key, value in members.items()], voting="soft"
     )
+
+
+class ClassWeightedPredictor:
+    """Apply OOF-tuned probability multipliers before selecting a class."""
+
+    def __init__(self, estimator, class_weights):
+        self.estimator = estimator
+        self.class_weights = class_weights
+        self.classes_ = estimator.classes_
+
+    def predict_proba(self, texts):
+        probabilities = self.estimator.predict_proba(texts)
+        weights = [self.class_weights.get(label, 1.0) for label in self.classes_]
+        adjusted = probabilities * weights
+        return adjusted / adjusted.sum(axis=1, keepdims=True)
+
+    def predict(self, texts):
+        import numpy as np
+        return self.classes_[np.argmax(self.predict_proba(texts), axis=1)]

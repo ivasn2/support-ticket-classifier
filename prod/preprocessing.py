@@ -24,21 +24,50 @@ CATEGORY_MODEL_PATH = BASE_DIR / "models" / "category_model.joblib"
 _category_bundle = None
 
 
+def _train_category_model():
+    """Пересобирает отсутствующую или несовместимую модель из подготовленного датасета."""
+    global _category_bundle
+
+    try:
+        from .train_model import main as train
+    except ImportError:
+        from train_model import main as train
+
+    train()
+    _category_bundle = joblib.load(CATEGORY_MODEL_PATH)
+    if not isinstance(_category_bundle, dict) or "model" not in _category_bundle:
+        _category_bundle = None
+        raise ValueError("Обучение завершилось, но файл модели имеет неверный формат.")
+    return _category_bundle
+
+
+def _check_category_model(bundle):
+    """Проверяет, что артефакт принимает исходные тексты, а не только готовые признаки."""
+    try:
+        bundle["model"].predict(["проверка совместимости модели"])
+    except ValueError as error:
+        if "Expected 2D array, got 1D array" not in str(error):
+            raise
+        return False
+    return True
+
+
 def load_category_model():
-    """Загружает сохранённые классификатор категорий и TF-IDF-векторизатор."""
+    """Загружает модель; устаревший артефакт автоматически переобучается."""
     global _category_bundle
 
     if _category_bundle is None:
         if not CATEGORY_MODEL_PATH.exists():
-            raise FileNotFoundError(
-                f"Файл модели не найден: {CATEGORY_MODEL_PATH}. "
-                "Сначала запустите train_model.py."
-            )
-        _category_bundle = joblib.load(CATEGORY_MODEL_PATH)
+            return _train_category_model()
 
+        _category_bundle = joblib.load(CATEGORY_MODEL_PATH)
         if not isinstance(_category_bundle, dict) or "model" not in _category_bundle:
             _category_bundle = None
-            raise ValueError("Файл модели имеет неверный формат. Переобучите: python train_model.py")
+            return _train_category_model()
+
+        if not _check_category_model(_category_bundle):
+            _category_bundle = None
+            return _train_category_model()
 
     return _category_bundle
 

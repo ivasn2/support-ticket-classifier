@@ -21,7 +21,7 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.naive_bayes import ComplementNB
 from sklearn.svm import LinearSVC
 
-from category_features import final_model, logreg, pipeline
+from category_features import ClassWeightedPredictor, final_model, logreg, pipeline
 
 BASE_DIR = Path(__file__).resolve().parent
 DATASET_PATH = BASE_DIR / "prepared_dataset.csv"
@@ -58,6 +58,55 @@ def cross_validate(model, train, augment):
         scores.append(f1_score(val["true_category"], fitted.predict(list(val["translated_text"])),
                                average="macro"))
     return float(np.mean(scores)), float(np.std(scores))
+
+
+
+def tune_class_weights(model, train, augment):
+    """Tune per-class probability multipliers on out-of-fold train predictions."""
+    folds = StratifiedKFold(5, shuffle=True, random_state=SEED)
+    labels = train["true_category"].to_numpy()
+    oof = None
+    classes = None
+
+    for fold_number, (fit_idx, val_idx) in enumerate(folds.split(train, labels), start=1):
+        fitted = clone(model).fit(*training_pairs(train.iloc[fit_idx], augment))
+        val_texts = list(train.iloc[val_idx]["translated_text"])
+        fold_probabilities = fitted.predict_proba(val_texts)
+        if oof is None:
+            classes = fitted.classes_
+            oof = np.zeros((len(train), len(classes)), dtype=float)
+        oof[val_idx] = fold_probabilities
+        print(f"OOF fold {fold_number}/5 completed", flush=True)
+
+    baseline = f1_score(labels, classes[np.argmax(oof, axis=1)], average="macro")
+    grid = np.round(np.arange(0.80, 1.251, 0.025), 3)
+    best_score = float(baseline)
+    best_weights = {label: 1.0 for label in classes}
+
+    # Keep class 0 as the reference; tune only the two remaining class biases.
+    for second_weight in grid:
+        for third_weight in grid:
+            weights = np.array([1.0, second_weight, third_weight])
+            prediction = classes[np.argmax(oof * weights, axis=1)]
+            score = float(f1_score(labels, prediction, average="macro"))
+            distance = abs(second_weight - 1.0) + abs(third_weight - 1.0)
+            best_distance = sum(abs(best_weights[label] - 1.0) for label in classes)
+            if score > best_score + 1e-10 or (
+                abs(score - best_score) <= 1e-10 and distance < best_distance
+            ):
+                best_score = score
+                best_weights = {
+                    classes[0]: 1.0,
+                    classes[1]: float(second_weight),
+                    classes[2]: float(third_weight),
+                }
+
+    print(
+        f"OOF Macro F1: baseline={baseline:.4f}, calibrated={best_score:.4f}; "
+        f"class weights={best_weights}",
+        flush=True,
+    )
+    return best_weights, float(baseline), best_score
 
 
 def experiments(train):
@@ -102,7 +151,12 @@ def main():
     if args.full:
         experiments(train)
 
-    model = final_model(3).fit(*training_pairs(train, augment=True))
+    base_model = final_model(3)
+    class_weights, oof_baseline, oof_calibrated = tune_class_weights(
+        base_model, train, augment=True
+    )
+    fitted_base_model = base_model.fit(*training_pairs(train, augment=True))
+    model = ClassWeightedPredictor(fitted_base_model, class_weights)
     predicted = model.predict(list(test["translated_text"]))
     actual = test["true_category"]
     labels = list(model.classes_)

@@ -131,7 +131,7 @@ def experiments(train):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--full", action="store_true", help="повторить сравнение моделей")
+    parser.add_argument("--full", action="store_true", help="устаревший флаг; CV-поиск выполняется всегда")
     args = parser.parse_args()
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     train, test = split(load_data())
@@ -153,6 +153,10 @@ def main():
 
     metrics = {
         "train_size": len(train), "test_size": len(test), "seed": SEED,
+        "selected_model": selected_name,
+        "selected_cv_macro_f1": selected_cv_f1,
+        "selected_cv_macro_f1_std": selected_cv_std,
+        "training_augmentation": selected_augment,
         "accuracy": accuracy_score(actual, predicted),
         "macro_f1": report["macro avg"]["f1-score"],
         "macro_precision": report["macro avg"]["precision"],

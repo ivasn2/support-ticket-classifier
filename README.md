@@ -107,7 +107,7 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 
 Macro F1 классификатора на независимом тесте — **0.7972** (до доработки — 0.77; целевой порог ТЗ 0.80 пока не достигнут). Accuracy тональности на независимой выборке с ручной разметкой не измерена. Производительность полной системы с ruBERT и нагрузка не измерялись. Подробности: [ML pipeline](docs/ml-pipeline.md), [тестирование](docs/testing.md), [демонстрация](docs/demo-script.md), [база данных](docs/database.md), [открытые вопросы](docs/known-gaps.md).
 
-Автоматические проверки GitHub Actions для коммита `0b7075ad6efa2f227db1572a65b1bb39d29a9030` завершились успешно: Backend tests, ML prioritization tests и ML tests. Это подтверждает прохождение автоматических наборов в CI, но не заменяет ручной запуск полного сценария с реальной ruBERT-моделью.
+Последняя проверка GitHub Actions — [run #51333104512](https://github.com/ivasn2/support-ticket-classifier/actions/runs/51333104512): Backend tests, ML prioritization tests и ML tests завершились успешно; в ML-наборе — 30 passed. В том же запуске подбор C по 5-fold CV выбрал C=3 (CV Macro F1=0.8064), но holdout Macro F1 остался 0.7972. Это подтверждает автоматические наборы и повторяемость baseline, но не заменяет ручной запуск полного сценария с реальной ruBERT-моделью.
 
 После недоступности ML обращение можно классифицировать повторно: `POST /tickets/{id}/classify`.
 

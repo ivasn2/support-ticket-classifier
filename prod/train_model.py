@@ -61,36 +61,72 @@ def cross_validate(model, train, augment):
 
 
 def experiments(train):
+    """Select a classifier using CV on the training partition only."""
+    full_features = ("word", "char", "lemma", "title", "intro", "title_char")
+    wc_lemma = ("word", "char", "lemma")
     wc = ("word", "char")
     lemma = ("char", "lemma", "title", "intro")
-    svc = LinearSVC(C=0.3, class_weight="balanced")
+
     configs = [
         ("Baseline: TF-IDF слова + LogReg", pipeline(("word",), logreg(10)), False),
-        ("Слова + LinearSVC", pipeline(("word",), svc), False),
+        ("Слова + LinearSVC", pipeline(("word",), LinearSVC(C=0.3, class_weight="balanced")), False),
         ("Слова + ComplementNB", pipeline(("word",), ComplementNB(alpha=0.3)), False),
         ("Символы + LogReg", pipeline(("char",), logreg(10)), False),
         ("Слова и символы + LogReg", pipeline(wc, logreg(8)), False),
         ("Леммы, символы, заголовок + LogReg", pipeline(lemma, logreg(3)), False),
         ("То же + английские оригиналы", pipeline(lemma, logreg(3)), True),
-        ("Ансамбль трёх LogReg + оригиналы", final_model(3), True),
+        ("Ансамбль трёх LogReg C=3 + оригиналы", final_model(3), True),
+        ("Все признаки + LogReg C=3 + оригиналы", pipeline(full_features, logreg(3)), True),
+        ("Все признаки + LogReg C=5 + оригиналы", pipeline(full_features, logreg(5)), True),
+        ("Все признаки + LogReg C=3 без class_weight", pipeline(full_features, logreg(3, None)), True),
+        ("Все признаки + LinearSVC C=0.3 + оригиналы",
+         pipeline(full_features, LinearSVC(C=0.3, class_weight="balanced")), True),
+        ("Слова, символы, леммы + LinearSVC C=0.3",
+         pipeline(wc_lemma, LinearSVC(C=0.3, class_weight="balanced")), True),
+        ("Ансамбль трёх LogReg C=2 + оригиналы", final_model(2), True),
+        ("Ансамбль трёх LogReg C=5 + оригиналы", final_model(5), True),
     ]
+
     rows = []
     for name, model, augment in configs:
         mean, std = cross_validate(model, train, augment)
-        rows.append({"model": name, "cv_macro_f1": round(mean, 4), "std": round(std, 4)})
-        print(f"{name:45} {mean:.4f} ± {std:.4f}", flush=True)
+        rows.append({
+            "model": name,
+            "cv_macro_f1": round(mean, 4),
+            "std": round(std, 4),
+        })
+        print(f"{name:52} {mean:.4f} ± {std:.4f}", flush=True)
+
     pd.DataFrame(rows).to_csv(REPORT_DIR / "experiments.csv", index=False)
 
-    plt.figure(figsize=(9, 4.8))
-    plt.barh([r["model"] for r in rows], [r["cv_macro_f1"] for r in rows],
-             xerr=[r["std"] for r in rows], color="#4472c4")
+    best_index = max(
+        range(len(rows)),
+        key=lambda i: (rows[i]["cv_macro_f1"], -rows[i]["std"]),
+    )
+    best_name, best_model, best_augment = configs[best_index]
+    best_mean = rows[best_index]["cv_macro_f1"]
+    best_std = rows[best_index]["std"]
+
+    plt.figure(figsize=(10, 6))
+    plt.barh(
+        [row["model"] for row in rows],
+        [row["cv_macro_f1"] for row in rows],
+        xerr=[row["std"] for row in rows],
+        color="#4472c4",
+    )
     plt.gca().invert_yaxis()
     plt.axvline(0.80, color="red", linestyle="--")
-    plt.xlim(0.70, 0.83)
+    plt.xlim(0.70, 0.85)
     plt.xlabel("Macro F1 (5-fold CV на обучающей части)")
     plt.tight_layout()
     plt.savefig(REPORT_DIR / "model_comparison.png", dpi=150)
     plt.close()
+
+    print(
+        f"Selected model: {best_name}; CV Macro F1={best_mean:.4f} ± {best_std:.4f}",
+        flush=True,
+    )
+    return best_name, best_model, best_augment, float(best_mean), float(best_std)
 
 
 def main():
@@ -99,10 +135,9 @@ def main():
     args = parser.parse_args()
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     train, test = split(load_data())
-    if args.full:
-        experiments(train)
+    selected_name, selected_model, selected_augment, selected_cv_f1, selected_cv_std = experiments(train)
 
-    model = final_model(3).fit(*training_pairs(train, augment=True))
+    model = selected_model.fit(*training_pairs(train, augment=selected_augment))
     predicted = model.predict(list(test["translated_text"]))
     actual = test["true_category"]
     labels = list(model.classes_)

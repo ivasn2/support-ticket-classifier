@@ -74,4 +74,31 @@ if (-not $mlReady) {
 Write-Host "ML API $requiredApiVersion доступен: http://127.0.0.1:8000/docs" -ForegroundColor Green
 Write-Host "Запускаю Backend..." -ForegroundColor Cyan
 Set-Location -LiteralPath $backend
-& .\mvnw.cmd spring-boot:run
+
+# Запрашиваем пароль PostgreSQL безопасно, если он ещё не задан в окружении.
+# Пароль не сохраняется в файлах и передаётся только процессу Maven/Java.
+if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) {
+    $dbUser = $env:DB_USERNAME
+    if ([string]::IsNullOrWhiteSpace($dbUser)) { $dbUser = "postgres" }
+
+    $securePassword = Read-Host "Введите пароль PostgreSQL для пользователя '$dbUser'" -AsSecureString
+    if ($securePassword.Length -eq 0) {
+        Write-Host "Пароль не введён. Backend не запущен." -ForegroundColor Red
+        exit 1
+    }
+
+    $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+    try {
+        $env:DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+    }
+    finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+    }
+}
+
+try {
+    & .\mvnw.cmd spring-boot:run
+}
+finally {
+    Remove-Item Env:DB_PASSWORD -ErrorAction SilentlyContinue
+}

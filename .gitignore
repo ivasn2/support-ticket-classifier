@@ -49,3 +49,8 @@ repomix-output*
 Old/
 *.csv
 *.json
+
+# Результаты экспериментов должны оставаться в репозитории
+!/docs/ml/*.json
+!/docs/ml/*.csv
+/prod/sentiment_to_label.csv

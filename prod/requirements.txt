@@ -1,8 +1,14 @@
 fastapi
 uvicorn[standard]
 pandas
-scikit-learn
+scikit-learn==1.9.1
 joblib
+numpy
+scipy
+pymorphy3
 torch
 transformers
 vaderSentiment
+matplotlib
+pytest
+httpx

@@ -35,3 +35,6 @@ flowchart LR
 - ML health check: `http://localhost:8000/health`
 
 Backend использует настройку `ml.service.url` из `application.properties`.
+
+## Надёжность
+Таймауты вызова ML: соединение 1 с, ответ 5 с (`ML_CONNECT_TIMEOUT_MS`, `ML_READ_TIMEOUT_MS`). При ошибке или недопустимом ответе тикет сохраняется с `classified=false`; повтор — `POST /tickets/{id}/classify`. В ML передаются тема и описание.

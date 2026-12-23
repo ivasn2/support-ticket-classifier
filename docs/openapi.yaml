@@ -205,6 +205,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+  /tickets/{id}/classify:
+    post:
+      summary: Повторная классификация обращения
+      description: Используется после восстановления ML-сервиса (п. 3.3 ТЗ).
+      operationId: classifyTicket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Обращение классифицировано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Обращение не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: ML-сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
 components:
   schemas:
     Ticket:
@@ -254,6 +285,9 @@ components:
           enum: [Critical, High, Medium, Low]
           nullable: true
           example: "Critical"
+        classified:
+          type: boolean
+          description: false, если автоматическая классификация не выполнена
         createdAt:
           type: string
           format: date-time

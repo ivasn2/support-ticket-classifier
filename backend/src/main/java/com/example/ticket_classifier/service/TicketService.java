@@ -36,25 +36,37 @@ public class TicketService {
         ticket.setDescription(request.getDescription());
         ticket.setCriticality(request.getCriticality());
 
-        MlPredictionClient.Prediction prediction =
-                mlPredictionClient.predict(request.getDescription());
-
-        if (prediction != null) {
-            ticket.setSentiment(prediction.sentiment());
-            ticket.setPriority(prediction.priority());
-
-            if (prediction.category() != null) {
-                Category category = categoryRepository.findByName(prediction.category())
-                        .orElseGet(() -> {
-                            Category newCategory = new Category();
-                            newCategory.setName(prediction.category());
-                            return categoryRepository.save(newCategory);
-                        });
-                ticket.setCategory(category);
-            }
-        }
+        classify(ticket);
 
         return ticketRepository.save(ticket);
+    }
+
+    /** Повторная классификация обращения, созданного при недоступном ML-сервисе. */
+    public Ticket reclassify(Long id) {
+        Ticket ticket = getById(id);
+        if (!classify(ticket)) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "ML service is unavailable");
+        }
+        return ticketRepository.save(ticket);
+    }
+
+    private boolean classify(Ticket ticket) {
+        MlPredictionClient.Prediction prediction =
+                mlPredictionClient.predict(ticket.getTitle() + ". " + ticket.getDescription());
+        if (prediction == null) {
+            return false;
+        }
+
+        ticket.setSentiment(prediction.sentiment());
+        ticket.setPriority(prediction.priority());
+        Category category = categoryRepository.findByName(prediction.category())
+                .orElseGet(() -> {
+                    Category newCategory = new Category();
+                    newCategory.setName(prediction.category());
+                    return categoryRepository.save(newCategory);
+                });
+        ticket.setCategory(category);
+        return true;
     }
 
     public List<Ticket> getAll(TicketStatus status, String category, String sentiment) {

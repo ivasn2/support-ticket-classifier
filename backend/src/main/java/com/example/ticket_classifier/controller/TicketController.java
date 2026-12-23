@@ -9,11 +9,17 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/tickets")
 public class TicketController {
+
+    private static final Set<String> CATEGORIES = Set.of("bug", "feature", "documentation");
+    private static final Set<String> SENTIMENTS = Set.of("negative", "neutral", "positive");
 
     private final TicketService ticketService;
 
@@ -33,6 +39,12 @@ public class TicketController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String sentiment
     ) {
+        if (category != null && !CATEGORIES.contains(category)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid value for parameter 'category'");
+        }
+        if (sentiment != null && !SENTIMENTS.contains(sentiment)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid value for parameter 'sentiment'");
+        }
         return ticketService.getAll(status, category, sentiment);
     }
 
@@ -43,6 +55,14 @@ public class TicketController {
 
     @PatchMapping("/{id}/status")
     public Ticket updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateTicketStatusRequest request) {
+        if (request.getStatus() == TicketStatus.NEW) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status can only be IN_WORK or RESOLVED");
+        }
         return ticketService.updateStatus(id, request.getStatus());
+    }
+
+    @PostMapping("/{id}/classify")
+    public Ticket classify(@PathVariable Long id) {
+        return ticketService.reclassify(id);
     }
 }

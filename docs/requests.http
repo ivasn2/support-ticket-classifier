@@ -37,3 +37,6 @@ GET http://localhost:8080/tickets/999
 
 ### Только в работе
 GET http://localhost:8080/tickets?status=IN_WORK
+
+### Повторная классификация
+POST http://localhost:8080/tickets/1/classify

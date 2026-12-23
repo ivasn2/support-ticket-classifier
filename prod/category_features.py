@@ -51,8 +51,8 @@ def union(*names):
     return FeatureUnion([(name, block(name)) for name in names])
 
 
-def logreg(c):
-    return LogisticRegression(C=c, class_weight="balanced", max_iter=2000)
+def logreg(c, class_weight="balanced"):
+    return LogisticRegression(C=c, class_weight=class_weight, max_iter=2000)
 
 
 def pipeline(names, classifier):

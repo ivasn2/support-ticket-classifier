@@ -33,7 +33,7 @@ def _train_category_model():
     except ImportError:
         from train_model import main as train
 
-    train()
+    train(argv=[])
     _category_bundle = joblib.load(CATEGORY_MODEL_PATH)
     if not isinstance(_category_bundle, dict) or "model" not in _category_bundle:
         _category_bundle = None

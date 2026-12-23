@@ -7,8 +7,8 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = $utf8
 $tickets = Invoke-RestMethod -Uri "http://localhost:8080/tickets" -Method GET
 $pending = @($tickets | Where-Object { -not $_.category -or -not $_.priority -or -not $_.sentiment })
-if ($pending.Count -eq 0) { Write-Host "Все тикеты уже классифицированы." -ForegroundColor Green; exit 0 }
-Write-Host "Найдено тикетов для повторной классификации: $($pending.Count)" -ForegroundColor Cyan
+if ($pending.Count -eq 0) { Write-Host "All tickets are already classified." -ForegroundColor Green; exit 0 }
+Write-Host "Tickets to reclassify: $($pending.Count)" -ForegroundColor Cyan
 foreach ($ticket in $pending) {
     try {
         $result = Invoke-RestMethod -Uri "http://localhost:8080/tickets/$($ticket.id)/classify" -Method POST

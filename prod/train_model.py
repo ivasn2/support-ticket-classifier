@@ -93,10 +93,10 @@ def experiments(train):
     plt.close()
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--full", action="store_true", help="повторить сравнение моделей")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     train, test = split(load_data())
     if args.full:

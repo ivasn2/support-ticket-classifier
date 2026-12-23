@@ -89,7 +89,7 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 Для проверки русскоязычного текста в Windows PowerShell (из корня репозитория, при запущенных ML API и Backend) выполни:
 
 ```powershell
-.\\scripts\\demo-utf8.ps1
+.\scripts\demo-utf8.ps1
 ```
 
 Скрипт включает UTF-8 для консоли, отправляет JSON именно в UTF-8 и сравнивает текст после сохранения в PostgreSQL и повторного чтения через API. В конце он проверяет, что ML заполнил категорию, приоритет и тональность.
@@ -97,7 +97,7 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 Чтобы повторно классифицировать старые обращения, у которых отсутствуют результаты ML:
 
 ```powershell
-.\\scripts\\reclassify-unclassified.ps1
+.\scripts\reclassify-unclassified.ps1
 ```
 
 Скрипт вызывает существующий `POST /tickets/{id}/classify` для каждого такого обращения и не меняет текст или статус. Если текст уже был сохранён в базе как `????`, исходные символы из этих знаков восстановить автоматически нельзя — такое обращение нужно создать заново с корректной UTF-8 передачей.

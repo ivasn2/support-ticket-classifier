@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $prod = Join-Path $root "prod"
 $backend = Join-Path $root "backend"
-$requiredApiVersion = "1.1.0"
+$requiredApiVersion = "1.2.0"
 
 Write-Host "Проверяю локальную ML-модель..." -ForegroundColor Cyan
 $modelPath = Join-Path $prod "models\category_model.joblib"

@@ -1,17 +1,16 @@
-import re
 import time
 from pathlib import Path
 
 import joblib
 import pandas as pd
-import torch
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 try:
     from .prioritization import calculate_priority
+    from .text_cleaning import clean_text
 except ImportError:
     from prioritization import calculate_priority
+    from text_cleaning import clean_text
 
 SOURCE = "old_dataset.csv"
 TARGET = "prepared_dataset.csv"
@@ -19,51 +18,6 @@ MODEL_NAME = "cointegrated/rubert-tiny-sentiment-balanced"
 
 BASE_DIR = Path(__file__).resolve().parent
 CATEGORY_MODEL_PATH = BASE_DIR / "models" / "category_model.joblib"
-
-# ОЧИСТКА
-FENCE = "`" * 3
-RE_COMMENT      = re.compile(r"<!-{1,2}.*?-{1,2}!?>", re.S)
-RE_COMMENT_OLD  = re.compile(r"<![^>]{0,3000}>")
-RE_CODE_FENCE   = re.compile(FENCE + r".*?" + FENCE, re.S)
-RE_CODE_INLINE  = re.compile(r"`[^`\n]{1,300}`")
-RE_MD_IMAGE     = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-RE_MD_IMAGE_BAD = re.compile(r"!\[[^\]]*\]\(")
-RE_MD_LINK      = re.compile(r"\[([^\]\n]{0,120})\]\([^)]*\)")
-RE_MD_LINK_BAD  = re.compile(r"\[([^\]\n]{0,120})\]\(")
-RE_HTML_TAG     = re.compile(r"</?[a-zA-Z][^>]{0,200}>")
-RE_URL          = re.compile(r"https?://\S+|www\.\S+")
-RE_PLACEHOLDER  = re.compile(r"_No response_|_Нет ответа_|\bN/A\b|Н/Д")
-RE_CHECKLIST    = re.compile(r"-\s*\[[ Xx]\][^\n]{0,200}")
-RE_TEMPLATE     = re.compile(r"ТЕМА:|\|\s*ОПИСАНИЕ:")
-RE_DECOR        = re.compile(r"[-#*]{2,}")
-RE_WS           = re.compile(r"\s+")
-
-
-def clean_text(text, strip_code=True):
-    """strip_code=True — для тональности; strip_code=False — для категории."""
-    if not isinstance(text, str):
-        return ""
-
-    text = RE_COMMENT.sub(" ", text)
-    text = RE_COMMENT_OLD.sub(" ", text)
-
-    if strip_code:
-        text = RE_CODE_FENCE.sub(" ", text)
-        text = RE_CODE_INLINE.sub(" ", text)
-
-    text = RE_MD_IMAGE.sub(" ", text)
-    text = RE_MD_IMAGE_BAD.sub(" ", text)
-    text = RE_MD_LINK.sub(r"\1", text)
-    text = RE_MD_LINK_BAD.sub(r"\1", text)
-    text = RE_HTML_TAG.sub(" ", text)
-    text = RE_URL.sub(" ", text)
-    text = RE_PLACEHOLDER.sub(" ", text)
-    text = RE_CHECKLIST.sub(" ", text)
-    text = RE_TEMPLATE.sub(" ", text)
-    text = RE_DECOR.sub(" ", text)
-    text = text.replace("|", " ")
-    text = RE_WS.sub(" ", text)
-    return text.strip()
 
 
 # Загрузка классификатора категорий выполняется только при первом запросе.
@@ -82,8 +36,9 @@ def load_category_model():
             )
         _category_bundle = joblib.load(CATEGORY_MODEL_PATH)
 
-        if "model" not in _category_bundle or "vectorizer" not in _category_bundle:
-            raise ValueError("Файл модели имеет неверный формат.")
+        if not isinstance(_category_bundle, dict) or "model" not in _category_bundle:
+            _category_bundle = None
+            raise ValueError("Файл модели имеет неверный формат. Переобучите: python train_model.py")
 
     return _category_bundle
 
@@ -95,23 +50,26 @@ def predict_category(text):
 
     bundle = load_category_model()
     cleaned = clean_text(text, strip_code=False)
-    features = bundle["vectorizer"].transform([cleaned])
-    prediction = bundle["model"].predict(features)
+    prediction = bundle["model"].predict([cleaned])
     return str(prediction[0])
 
 
 # ТОНАЛЬНОСТЬ: ruBERT. Загружаем тяжёлую модель только при вызове predict_sentiment.
 EN2RU = {"negative": "Негативная", "neutral": "Нейтральная", "positive": "Позитивная"}
-device = "cuda" if torch.cuda.is_available() else "cpu"
+device = "cpu"
 tokenizer = None
 sentiment_model = None
 ID2LABEL = None
 
 
 def _load_sentiment_model():
-    global tokenizer, sentiment_model, ID2LABEL
+    global tokenizer, sentiment_model, ID2LABEL, device
 
     if sentiment_model is None:
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        device = "cuda" if torch.cuda.is_available() else "cpu"
         tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
         sentiment_model = AutoModelForSequenceClassification.from_pretrained(
             MODEL_NAME
@@ -124,7 +82,6 @@ def _load_sentiment_model():
         print("id2label:", ID2LABEL, "| device:", device)
 
 
-@torch.no_grad()
 def predict_sentiment(texts, batch_size=32, max_length=512):
     _load_sentiment_model()
 
@@ -139,7 +96,10 @@ def predict_sentiment(texts, batch_size=32, max_length=512):
             max_length=max_length,
             return_tensors="pt",
         ).to(device)
-        idx = sentiment_model(**enc).logits.argmax(dim=-1).tolist()
+        import torch
+
+        with torch.no_grad():
+            idx = sentiment_model(**enc).logits.argmax(dim=-1).tolist()
         out.extend(EN2RU[ID2LABEL[i]] for i in idx)
         if (start // batch_size) % 20 == 0:
             print(f"  {start + len(batch)}/{len(texts)}  {time.time() - t0:.1f}s")
